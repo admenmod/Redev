@@ -1,4 +1,4 @@
-import { object as Object } from './helpers';
+import { object as Object } from './helpers.js';
 
 interface _ {}
 
@@ -8,7 +8,7 @@ export const Meta = <const META extends symbol, O extends object = object, IMeta
 	function meta<T extends O, M extends IMeta>(o: T, meta?: M): M {
 		if(!Object.hasOwn(o, META)) {
 			Object.defineProperty(o, META, {
-				value: Object.create(Object.getPrototypeOf(o)[META] || null), writable: false, enumerable: false, configurable: false
+				value: Object.create(Object.getPrototypeOf(o)?.[META] || null), writable: false, enumerable: false, configurable: false
 			});
 		}
 
@@ -18,7 +18,7 @@ export const Meta = <const META extends symbol, O extends object = object, IMeta
 	};
 	const _meta = meta;
 
-	meta.has = <T extends O>(o: T): boolean => Boolean((o as any)[META]);
+	meta.has = <T extends O>(o: T): boolean => Object.hasOwn(o as any, META);
 
 	meta.init = <T extends O>(o: T, meta: IMeta): T => {
 		if(_meta.has(o)) {

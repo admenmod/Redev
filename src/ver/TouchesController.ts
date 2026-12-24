@@ -93,7 +93,7 @@ export class TouchesController extends EventDispatcher {
 	protected _onTouchEnd = (e: TouchEvent) => {
 		if(!this.el || !this.filter(e)) return;
 
-		for(let k = 0; k < this.active.length; k++) {
+		for(let k = this.active.length - 1; k >= 0; k--) {
 			let c = false;
 			for(let i = 0; i < e.touches.length; i++) {
 				if(this.active[k] === e.touches[i].identifier) c = true;

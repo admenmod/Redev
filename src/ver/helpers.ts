@@ -241,7 +241,7 @@ export const object = Object.assign(Object.create(Object) as typeof Object, {
 interface IMath extends Math {
 	INF: number;
 	TAU: number;
-	degress(x: number): number;
+	degrees(x: number): number;
 	radians(x: number): number;
 	randomInt(a: number, b: number): number;
 	randomFloat(a: number, b: number): number;
@@ -259,7 +259,7 @@ for(const id of Object.getOwnPropertyNames(Math)) (math as any)[id] = (Math as a
 (math as IMath).INF = Infinity;
 (math as IMath).TAU = math.PI*2;
 
-(math as IMath).degress = (x: number) => 180 / math.PI * x;
+(math as IMath).degrees = (x: number) => 180 / math.PI * x;
 (math as IMath).radians = (x: number) => math.PI / 180 * x;
 
 (math as IMath).randomInt = (a: number, b: number): number => math.floor(math.random() * (1+b - a) + a);
@@ -364,33 +364,66 @@ interface generateImage_t {
 	(w: number, h: number, cb: cb_t, p?: ImageEncodeOptions, isBlob?: false): Promise<Image>;
 	(w: number, h: number, cb: cb_t, p: ImageEncodeOptions, isBlob: true): Promise<Blob>;
 	(w: number, h: number, cb: cb_t, p?: ImageEncodeOptions, isBlob?: boolean): Promise<Image> | Promise<Blob>;
-	canvas?: OffscreenCanvas;
-};
+	pool?: OffscreenCanvas[];
+	maxPool: number;
+}
 
-export const generateImage: generateImage_t = (w, h, cb, p?: ImageEncodeOptions, isBlob: boolean = false) =>
-	new Promise<any>(async (res, rej) => {
-		const canvas: OffscreenCanvas = generateImage.canvas || (generateImage.canvas = new OffscreenCanvas(w, h));
-		const ctx = canvas.getContext('2d')!;
-		canvas.width = w; canvas.height = h;
+let activeCount = 0;
+const waiters: Array<(canvas: OffscreenCanvas) => void> = [];
 
-		cb(ctx, w, h);
+export const generateImage: generateImage_t = Object.assign(
+	async (w: number, h: number, cb: cb_t, p?: ImageEncodeOptions, isBlob: boolean = false): Promise<any> => {
+		const pool = generateImage.pool || (generateImage.pool = []);
 
-		const blob = await canvas.convertToBlob(p);
-		if(isBlob) return res(blob);
+		let canvas = pool.pop();
+
+		if(canvas) activeCount++;
+		else if(activeCount < generateImage.maxPool) {
+			activeCount++;
+			canvas = new OffscreenCanvas(w, h);
+		} else canvas = await new Promise<OffscreenCanvas>(res => waiters.push(res));
+
+		let blob: Blob;
+
+		try {
+			const ctx = canvas.getContext('2d')!;
+			canvas.width = w;
+			canvas.height = h;
+
+			cb(ctx, w, h);
+
+			blob = await canvas.convertToBlob(p);
+		} finally {
+			const next = waiters.shift();
+
+			if(next) next(canvas);
+			else {
+				activeCount--;
+				canvas.width = 1;
+				canvas.height = 1;
+
+				if(pool.length < generateImage.maxPool) pool.push(canvas);
+			}
+		}
+
+		if(isBlob) return blob;
 
 		const url = URL.createObjectURL(blob);
 
-		const img = new Image(w, h);
-		img.src = url;
-		img.onload = () => {
-			URL.revokeObjectURL(url);
-			res(img);
-		};
-		img.onerror = e => {
-			URL.revokeObjectURL(url);
-			rej(e);
-		};
-	});
+		return new Promise<Image>((res, rej) => {
+			const img = new Image(w, h);
+			img.src = url;
+			img.onload = () => {
+				URL.revokeObjectURL(url);
+				res(img);
+			};
+			img.onerror = e => {
+				URL.revokeObjectURL(url);
+				rej(e);
+			};
+		});
+	}, { maxPool: 8 });
+
 
 export const loadImage = (src: string, w?: number, h?: number): Promise<Image> => new Promise((res, rej) => {
 	const el = new Image(w, h);

@@ -1,4 +1,4 @@
-import { type Primitive, regexp, tag } from './helpers';
+import { Primitive, regexp, tag } from './helpers';
 
 
 declare namespace Pattern {

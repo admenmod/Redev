@@ -35,7 +35,6 @@ export namespace SuperType {
 	export type ResolveTypeArgsAnd<T extends any[]> =
 		//@ts-expect-error HACK: :)
 		list.AND<{ [K in keyof T]:
-			//@ts-expect-error
 			T[K] extends Trait<infer id> ? _safe<Op<'resolve', [T[K]], id>>[0] :
 				T[K] extends OpGroup ? ResolveTypeArgs<T[K]> :
 				T[K];
@@ -44,7 +43,6 @@ export namespace SuperType {
 	export type ResolveTypeArgsOr<T extends any[]> =
 		//@ts-expect-error HACK: :)
 		list.OR<{ [K in keyof T]:
-			//@ts-expect-error
 			T[K] extends Trait<infer id> ? _safe<Op<'resolve', [T[K]], id>>[0] :
 				T[K] extends OpGroup ? ResolveTypeArgs<T[K]> :
 				T[K];
