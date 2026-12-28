@@ -3,7 +3,7 @@ import { useHead } from '@unhead/vue';
 import { RouterView } from 'vue-router';
 
 useHead({
-	titleTemplate: title => `${title ? title+' | ' : ''}Code: Last Protocol`
+	titleTemplate: title => `${title ? title+' | ' : ''}Redev`
 });
 </script>
 

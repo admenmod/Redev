@@ -3,7 +3,7 @@ import { useHead } from '@unhead/vue';
 import { init } from '@/scene';
 
 
-useHead({ title: 'Redev' });
+useHead({ title: '' });
 
 init();
 </script>
