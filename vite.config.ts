@@ -41,7 +41,7 @@ export default defineConfig(({ mode }): UserConfig => {
 			alias: {
 				'@': fileURLToPath(new URL('./src', import.meta.url)),
 				'lib': fileURLToPath(new URL('./src/lib', import.meta.url)),
-				'ver': fileURLToPath(new URL('./src/ver', import.meta.url)),
+				'ver': '@admenmod/ver',
 			},
 		},
 	};
